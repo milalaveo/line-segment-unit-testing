@@ -15,30 +15,22 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LineRelationServiceTest {
 
-    @Test
-    void endpointOnLine_shouldReturnTrue_whenPointLiesOnLine() {
-        // Arrange
-        int x = 1;
-        int y = 1;
+    @ParameterizedTest
+    @CsvSource({
+        "1,1, true",
+        "6,4, true",
+        "0,0, false",
+        "4,3, false",
+        "3,2, false"
+    })
+    void endpointOnLine_shouldReturnExpectedResult_forBoundaryPoints(
+            int x, int y, boolean expected) {
 
         // Act
         boolean result = LineRelationService.endpointOnLine(x, y);
 
         // Assert
-        assertTrue(result);
-    }
-
-    @Test
-    void endpointOnLine_shouldReturnFalse_whenPointDoesNotLieOnLine() {
-        // Arrange
-        int x = 0;
-        int y = 0;
-
-        // Act
-        boolean result = LineRelationService.endpointOnLine(x, y);
-
-        // Assert
-        assertFalse(result);
+        assertEquals(expected, result);
     }
 
     @ParameterizedTest
@@ -46,7 +38,10 @@ class LineRelationServiceTest {
         "1,1, 6,4, LIES_ON_LINE",     // both endpoints lie on the line
         "1,1, 0,0, INTERSECTS",       // one endpoint lies on the line
         "0,0, 5,5, INTERSECTS",       // endpoints are on different sides
-        "0,1, 2,3, NO_INTERSECTION"  // both endpoints are on the same side
+        "0,1, 2,3, NO_INTERSECTION",  // both endpoints are on the same side
+        "1,1, 4,3, INTERSECTS",       // boundary touch (0 and +1)
+        "4,3, 3,2, INTERSECTS",       // boundary cross (+1 and -1)
+        "4,3, 9,6, NO_INTERSECTION"   // boundary same side (+1 and +1)
     })
     void segmentRelation_shouldReturnExpectedRelation_forGivenEndpoints(
             int x1, int y1,
@@ -110,6 +105,25 @@ class LineRelationServiceTest {
     }
 
     @Test
+    void perpendicularSegment_shouldIntersectLine_whenEndpointOnLine() {
+        // Arrange
+        int x1 = 6;
+        int y1 = 4;
+        int x2 = 3;
+        int y2 = 9;
+
+        // Act
+        SegmentRelation relation =
+                LineRelationService.segmentRelation(x1, y1, x2, y2);
+        boolean perpendicular =
+                LineRelationService.isPerpendicular(x1, y1, x2, y2);
+
+        // Assert
+        assertEquals(SegmentRelation.INTERSECTS, relation);
+        assertTrue(perpendicular);
+    }
+
+    @Test
     void lineValue_shouldReturnCorrectResult_forVariousPoints() {
         // Act & Assert
 
@@ -121,5 +135,9 @@ class LineRelationServiceTest {
 
         // Point with negative x-coordinate
         assertEquals(4, LineRelationService.lineValue(-2, 0));
+
+        // Boundary values near the line
+        assertEquals(1, LineRelationService.lineValue(4, 3));
+        assertEquals(-1, LineRelationService.lineValue(3, 2));
     }
 }
